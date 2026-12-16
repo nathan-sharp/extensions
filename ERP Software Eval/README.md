@@ -15,6 +15,22 @@ Start Docker Desktop first on Windows, then run one command inside `ERP Software
 | Stop containers while preserving volumes | `.\setup.ps1 stop` | `bash setup.sh stop` |
 | Stop containers and delete test volumes | `.\setup.ps1 reset` | `bash setup.sh reset` |
 
+## Remote Device Clone and Run (One Command)
+
+Commit and push `ERP Software Eval` to `origin/main` before running these commands on a remote device. Replace `both` with `odoo` or `erpnext` to run a single stack.
+
+### Raspberry Pi or Linux (Bash)
+
+```bash
+git clone --depth 1 --branch main https://github.com/nathan-sharp/extensions.git && cd "extensions/ERP Software Eval" && bash setup.sh both
+```
+
+### Windows (PowerShell 5.1+)
+
+```powershell
+git clone --depth 1 --branch main https://github.com/nathan-sharp/extensions.git; if ($LASTEXITCODE -eq 0) { Set-Location "extensions\ERP Software Eval"; .\setup.ps1 both }
+```
+
 ## Startup Instructions
 
 ### Windows (PowerShell)
