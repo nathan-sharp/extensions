@@ -1,19 +1,19 @@
 # Enterprise Resource Planning (ERP) Evaluation Guide
 
-This guide deploys Odoo 20.0 and ERPNext v16 concurrently on one Raspberry Pi for Local Area Network (LAN) testing.
+This guide deploys Odoo 20.0 and ERPNext v16 concurrently on a Raspberry Pi or a Windows PC for Local Area Network (LAN) testing.
 
 ## Quick Start (One Command)
 
-Run `setup.sh` from the `ERP Software Eval` directory to generate `.env` files, initialize the database, start containers, and print the Uniform Resource Locator (URL) and credentials.
+Start Docker Desktop first on Windows, then run one command inside `ERP Software Eval`. Both scripts set `DOCKER_PLATFORM` automatically (`linux/amd64` on `x86_64` Windows, `linux/arm64` on 64-bit Raspberry Pi) and print the Uniform Resource Locator (URL) and credentials.
 
-| Command | Action |
-| :--- | :--- |
-| `bash setup.sh odoo` | Provisions `odoo_demo` with sample data and starts Odoo 20.0 on TCP port `8069` |
-| `bash setup.sh erpnext` | Provisions the `frontend` site and starts ERPNext v16 on TCP port `8080` |
-| `bash setup.sh both` | Starts ERPNext v16 first, then Odoo 20.0 |
-| `bash setup.sh status` | Shows container status for both stacks |
-| `bash setup.sh stop` | Stops running containers while preserving volumes |
-| `bash setup.sh reset` | Stops containers and deletes test volumes |
+| Action | Windows PowerShell | Raspberry Pi Bash |
+| :--- | :--- | :--- |
+| Start Odoo 20.0 (`odoo_demo`, Transmission Control Protocol (TCP) port `8069`) | `.\setup.ps1 odoo` | `bash setup.sh odoo` |
+| Start ERPNext v16 (`frontend`, TCP port `8080`) | `.\setup.ps1 erpnext` | `bash setup.sh erpnext` |
+| Start ERPNext v16 first, then Odoo 20.0 | `.\setup.ps1 both` | `bash setup.sh both` |
+| Show container status | `.\setup.ps1 status` | `bash setup.sh status` |
+| Stop containers while preserving volumes | `.\setup.ps1 stop` | `bash setup.sh stop` |
+| Stop containers and delete test volumes | `.\setup.ps1 reset` | `bash setup.sh reset` |
 
 ## Prerequisites and Assumptions
 

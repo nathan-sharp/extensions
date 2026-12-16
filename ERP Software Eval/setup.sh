@@ -20,15 +20,35 @@ Usage:
 EOF
 }
 
-check_prerequisites() {
+check_docker_ready() {
   if ! command -v docker >/dev/null 2>&1; then
     echo "Error: docker command not found. Install Docker Engine first." >&2
     return 1
   fi
-  if ! docker compose version >/dev/null 2>&1; then
-    echo "Error: docker compose v2 plugin not found." >&2
+
+  local docker_err compose_err info_err
+  if ! docker_err="$(docker --version 2>&1)"; then
+    echo "Error: docker command failed:" >&2
+    echo "$docker_err" >&2
+    if [[ "$docker_err" == *"WSL"* ]]; then
+      echo "Hint: On Windows PowerShell, run .\\setup.ps1 instead, or enable WSL integration in Docker Desktop settings." >&2
+    fi
     return 1
   fi
+  if ! compose_err="$(docker compose version 2>&1)"; then
+    echo "Error: docker compose v2 plugin failed:" >&2
+    echo "$compose_err" >&2
+    return 1
+  fi
+  if ! info_err="$(docker info >/dev/null 2>&1)"; then
+    echo "Error: Docker daemon is not running." >&2
+    echo "$info_err" >&2
+    return 1
+  fi
+}
+
+check_prerequisites() {
+  check_docker_ready
 
   local arch
   arch="$(uname -m)"
@@ -38,9 +58,14 @@ check_prerequisites() {
       return 1
       ;;
     aarch64|arm64)
+      export DOCKER_PLATFORM="${DOCKER_PLATFORM:-linux/arm64}"
+      ;;
+    x86_64|amd64)
+      export DOCKER_PLATFORM="${DOCKER_PLATFORM:-linux/amd64}"
       ;;
     *)
-      echo "Warning: Host architecture is ${arch}. Compose files target linux/arm64." >&2
+      echo "Warning: Host architecture is ${arch}. Defaulting DOCKER_PLATFORM to linux/arm64." >&2
+      export DOCKER_PLATFORM="${DOCKER_PLATFORM:-linux/arm64}"
       ;;
   esac
 

@@ -1,6 +1,6 @@
 x-frappe-defaults: &frappe-defaults
   image: frappe/erpnext:v16
-  platform: linux/arm64
+  platform: ${DOCKER_PLATFORM:-linux/arm64}
   restart: unless-stopped
   security_opt:
     - no-new-privileges:true
@@ -10,7 +10,7 @@ x-frappe-defaults: &frappe-defaults
 services:
   db:
     image: mariadb:11.8
-    platform: linux/arm64
+    platform: ${DOCKER_PLATFORM:-linux/arm64}
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -40,7 +40,7 @@ services:
 
   redis-cache:
     image: redis:7-alpine
-    platform: linux/arm64
+    platform: ${DOCKER_PLATFORM:-linux/arm64}
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -63,7 +63,7 @@ services:
 
   redis-queue:
     image: redis:7-alpine
-    platform: linux/arm64
+    platform: ${DOCKER_PLATFORM:-linux/arm64}
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
