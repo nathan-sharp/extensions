@@ -9,11 +9,31 @@ Start Docker Desktop first on Windows, then run one command inside `ERP Software
 | Action | Windows PowerShell | Raspberry Pi Bash |
 | :--- | :--- | :--- |
 | Start Odoo 20.0 (`odoo_demo`, Transmission Control Protocol (TCP) port `8069`) | `.\setup.ps1 odoo` | `bash setup.sh odoo` |
-| Start ERPNext v16 (`frontend`, TCP port `8080`) | `.\setup.ps1 erpnext` | `bash setup.sh erpnext` |
+| Start ERPNext v16 (`frontend`, TCP port `8081`) | `.\setup.ps1 erpnext` | `bash setup.sh erpnext` |
 | Start ERPNext v16 first, then Odoo 20.0 | `.\setup.ps1 both` | `bash setup.sh both` |
 | Show container status | `.\setup.ps1 status` | `bash setup.sh status` |
 | Stop containers while preserving volumes | `.\setup.ps1 stop` | `bash setup.sh stop` |
 | Stop containers and delete test volumes | `.\setup.ps1 reset` | `bash setup.sh reset` |
+
+## Startup Instructions
+
+### Windows (PowerShell)
+
+1. Open Docker Desktop on Windows.
+2. Wait until Docker Desktop displays `Engine running`.
+3. Open PowerShell inside the `ERP Software Eval` directory.
+4. Run `.\setup.ps1 odoo`, `.\setup.ps1 erpnext`, or `.\setup.ps1 both`.
+5. Open the printed URL in a browser and sign in using the printed credentials.
+6. Run `.\setup.ps1 stop` to stop containers or `.\setup.ps1 reset` to delete test volumes.
+
+### Raspberry Pi (64-bit Linux Bash)
+
+1. Verify a 64-bit Operating System (OS) (`uname -m` outputs `aarch64`) and Docker Compose v2 (`docker compose version`).
+2. Configure 2048 mebibytes (MiB) of host swap on a 4096 MiB Raspberry Pi.
+3. Open a terminal inside the `ERP Software Eval` directory.
+4. Run `bash setup.sh odoo`, `bash setup.sh erpnext`, or `bash setup.sh both`.
+5. Open the printed URL in a browser and sign in using the printed credentials.
+6. Run `bash setup.sh stop` to stop containers or `bash setup.sh reset` to delete test volumes.
 
 ## Prerequisites and Assumptions
 
@@ -21,12 +41,12 @@ Start Docker Desktop first on Windows, then run one command inside `ERP Software
 - **Operating System (OS):** 64-bit Advanced RISC Machine (`linux/arm64` / `aarch64`) Linux OS.
 - **Required Tools:** Docker Engine and Docker Compose Command-Line Interface (CLI) v2.
 - **Swap Requirement:** Configure 2048 MiB of host swap space before starting containers.
-- **Network Scope:** Both stacks bind to `0.0.0.0` on Transmission Control Protocol (TCP) ports `8069` (Odoo) and `8080` (ERPNext).
+- **Network Scope:** Both stacks bind to `0.0.0.0` on Transmission Control Protocol (TCP) ports `8069` (Odoo) and `8081` (ERPNext).
 
 ## Security and Supply Chain Warnings
 
 > [!WARNING]
-> Both stacks serve unencrypted Hypertext Transfer Protocol (HTTP) traffic on your LAN. Do not expose TCP ports `8069` or `8080` to the public internet without a Transport Layer Security (TLS) reverse proxy.
+> Both stacks serve unencrypted Hypertext Transfer Protocol (HTTP) traffic on your LAN. Do not expose TCP ports `8069` or `8081` to the public internet without a Transport Layer Security (TLS) reverse proxy.
 
 > [!CAUTION]
 > Verify the existence, official publisher status, and security posture of all five container images on Docker Hub before pulling them: `odoo:20.0`, `postgres:16-alpine`, `frappe/erpnext:v16`, `mariadb:11.8`, and `redis:7-alpine`.
@@ -60,7 +80,7 @@ Each container enforces a hard `mem_limit` to prevent Out-Of-Memory (OOM) kernel
 - One-shot initialization containers (`configurator` at 256 MiB and `create-site` at 1024 MiB) exit after provisioning completes.
 - Start ERPNext before Odoo so `create-site` completes without competing for RAM.
 
-## Deployment Procedure
+## Manual Deployment Procedure (Without Setup Scripts)
 
 1. Verify a 64-bit OS (`uname -m` outputs `aarch64`) and Docker Compose v2 (`docker compose version`).
 2. Configure 2048 MiB of host swap on the Raspberry Pi.
@@ -69,7 +89,7 @@ Each container enforces a hard `mem_limit` to prevent Out-Of-Memory (OOM) kernel
 5. Run `docker compose up -d` inside the `ERPNext` directory.
 6. Monitor `docker compose logs -f create-site` until `create-site` exits with code `0`.
 7. Run `docker compose up -d` inside the `Odoo` directory.
-8. Open `http://<raspberry-pi-ip>:8080` in a browser and sign in to ERPNext as `Administrator`.
+8. Open `http://<raspberry-pi-ip>:8081` in a browser and sign in to ERPNext as `Administrator`.
 9. Open `http://<raspberry-pi-ip>:8069` in a browser and create an Odoo test database.
 10. Monitor real-time container RAM usage with `docker stats`.
 11. Run `docker compose down -v` inside each stack directory to stop containers and delete test volumes.

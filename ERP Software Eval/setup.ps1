@@ -215,7 +215,7 @@ function Wait-ContainerExitedZero {
         $psResult = Invoke-DockerCapture -DockerArgs @('compose', '-f', $composeFile, '--env-file', $envFile, 'ps', '-aq', $ServiceName)
         if ($psResult.ExitCode -eq 0 -and -not [string]::IsNullOrWhiteSpace($psResult.Output)) {
             $cid = ($psResult.Output -split "`r?`n")[0].Trim()
-            $inspectResult = Invoke-DockerCapture -DockerArgs @('inspect', '-f', '{{.State.Status}} {{.ExitCode}}', $cid)
+            $inspectResult = Invoke-DockerCapture -DockerArgs @('inspect', '-f', '{{.State.Status}} {{.State.ExitCode}}', $cid)
             if ($inspectResult.ExitCode -eq 0) {
                 $parts = $inspectResult.Output -split '\s+'
                 if ($parts.Length -ge 2 -and $parts[0] -eq 'exited') {
@@ -234,9 +234,34 @@ function Wait-ContainerExitedZero {
     throw "Timed out waiting for $ServiceName to finish."
 }
 
+function Invoke-ComposePullWithRetry {
+    param([string]$StackDir, [int]$MaxAttempts = 3, [int]$SleepSeconds = 5)
+    if ([string]::IsNullOrWhiteSpace($StackDir) -or -not (Test-Path -LiteralPath $StackDir -PathType Container)) {
+        throw "Stack directory not found: $StackDir"
+    }
+
+    Push-Location $StackDir
+    try {
+        for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
+            if ((Invoke-DockerPassthrough -DockerArgs @('compose', 'pull')) -eq 0) {
+                return
+            }
+            if ($attempt -lt $MaxAttempts) {
+                Write-Output "Image pull attempt $attempt of $MaxAttempts failed. Retrying in $SleepSeconds seconds..."
+                Start-Sleep -Seconds $SleepSeconds
+            }
+        }
+    } finally {
+        Pop-Location
+    }
+
+    throw "Failed to pull Docker images in $StackDir after $MaxAttempts attempts."
+}
+
 function Start-OdooStack {
     Write-Output "Starting Odoo 20.0 setup (platform: $($env:DOCKER_PLATFORM))..."
     Ensure-EnvFile -StackDir $OdooDir
+    Invoke-ComposePullWithRetry -StackDir $OdooDir
 
     $envFile = Join-Path $OdooDir '.env'
     $pgUser = Read-EnvValue -EnvFile $envFile -Key 'POSTGRES_USER'
@@ -288,10 +313,11 @@ function Start-ErpNextStack {
     Write-Output "Starting ERPNext v16 setup (platform: $($env:DOCKER_PLATFORM))..."
     Write-Output 'First-run ERPNext provisioning takes 1 to 5 minutes on x86_64 or 3 to 10 minutes on Raspberry Pi 4 or 5.'
     Ensure-EnvFile -StackDir $ErpNextDir
+    Invoke-ComposePullWithRetry -StackDir $ErpNextDir
 
     $envFile = Join-Path $ErpNextDir '.env'
     $erpnextPort = Read-EnvValue -EnvFile $envFile -Key 'ERPNEXT_PORT'
-    if ([string]::IsNullOrWhiteSpace($erpnextPort)) { $erpnextPort = '8080' }
+    if ([string]::IsNullOrWhiteSpace($erpnextPort)) { $erpnextPort = '8081' }
     $adminPass = Read-EnvValue -EnvFile $envFile -Key 'ERPNEXT_ADMIN_PASSWORD'
     $siteName = Read-EnvValue -EnvFile $envFile -Key 'ERPNEXT_SITE_NAME'
     if ([string]::IsNullOrWhiteSpace($siteName)) { $siteName = 'frontend' }

@@ -228,7 +228,7 @@ verify_container_exited_zero() {
   for ((attempt = 1; attempt <= max_attempts; attempt++)); do
     cid="$(docker compose -f "${stack_dir}/compose.yaml" --env-file "$env_file" ps -aq "$service_name")"
     if [[ -n "$cid" ]]; then
-      state="$(docker inspect -f '{{.State.Status}} {{.ExitCode}}' "$cid")"
+      state="$(docker inspect -f '{{.State.Status}} {{.State.ExitCode}}' "$cid")"
       status="${state%% *}"
       exit_code="${state##* }"
       if [[ "$status" == "exited" ]]; then
@@ -248,9 +248,34 @@ verify_container_exited_zero() {
   return 1
 }
 
+compose_pull_with_retry() {
+  local stack_dir="${1:-}"
+  local max_attempts="${2:-3}"
+  local sleep_seconds="${3:-5}"
+  if [[ -z "$stack_dir" || ! -d "$stack_dir" ]]; then
+    echo "Error: Stack directory not found: ${stack_dir}" >&2
+    return 1
+  fi
+
+  local attempt
+  for ((attempt = 1; attempt <= max_attempts; attempt++)); do
+    if (cd "$stack_dir" && docker compose pull); then
+      return 0
+    fi
+    if [[ "$attempt" -lt "$max_attempts" ]]; then
+      echo "Image pull attempt ${attempt} of ${max_attempts} failed. Retrying in ${sleep_seconds} seconds..." >&2
+      sleep "$sleep_seconds"
+    fi
+  done
+
+  echo "Error: Failed to pull Docker images in ${stack_dir} after ${max_attempts} attempts." >&2
+  return 1
+}
+
 start_odoo() {
   echo "Starting Odoo 20.0 setup..."
   ensure_env_file "$ODOO_DIR"
+  compose_pull_with_retry "$ODOO_DIR"
 
   local env_file="${ODOO_DIR}/.env"
   local pg_user odoo_port lan_ip db_exists
@@ -288,11 +313,12 @@ start_erpnext() {
   echo "Starting ERPNext v16 setup..."
   echo "First-run ERPNext provisioning takes 3 to 10 minutes on Raspberry Pi 4 or 5."
   ensure_env_file "$ERPNEXT_DIR"
+  compose_pull_with_retry "$ERPNEXT_DIR"
 
   local env_file="${ERPNEXT_DIR}/.env"
   local erpnext_port admin_pass site_name lan_ip
   erpnext_port="$(read_env_value "$env_file" "ERPNEXT_PORT")"
-  erpnext_port="${erpnext_port:-8080}"
+  erpnext_port="${erpnext_port:-8081}"
   admin_pass="$(read_env_value "$env_file" "ERPNEXT_ADMIN_PASSWORD")"
   site_name="$(read_env_value "$env_file" "ERPNEXT_SITE_NAME")"
   site_name="${site_name:-frontend}"
