@@ -1,0 +1,4 @@
+**/.env
+!**/.env.example
+Odoo/addons/*
+!Odoo/addons/.gitkeep
